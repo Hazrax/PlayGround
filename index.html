@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Clean It Up!</title>
+  <style>
+    :root { --ink:#173f35; --cream:#fff8dc; --green:#5abf54; --yellow:#ffd84d; --orange:#ff8f38; }
+    * { box-sizing:border-box; }
+    html,body { margin:0; width:100%; height:100%; overflow:hidden; font-family:Arial Rounded MT Bold,"Trebuchet MS",sans-serif; color:var(--ink); background:#a8df9f; }
+    button { font:inherit; cursor:pointer; }
+    #game { position:relative; width:100%; height:100%; min-height:560px; overflow:hidden; background:linear-gradient(#91d8ef 0 31%,#a9db91 31% 56%,#6c8f54 56% 100%); }
+    #game:before { content:""; position:absolute; inset:31% 0 44% 0; background:repeating-linear-gradient(90deg,rgba(255,255,255,.06) 0 70px,rgba(0,0,0,.04) 70px 72px); }
+    .cloud { position:absolute; width:80px; height:24px; border-radius:30px; background:rgba(255,255,255,.9); filter:drop-shadow(0 3px 0 rgba(93,155,178,.15)); }
+    .cloud:before,.cloud:after { content:""; position:absolute; border-radius:50%; background:inherit; }
+    .cloud:before { width:38px;height:38px;left:12px;bottom:4px }.cloud:after {width:30px;height:30px;right:10px;bottom:5px}
+    .c1{left:8%;top:9%}.c2{left:52%;top:14%;transform:scale(.75)}
+    .building { position:absolute; bottom:44%; width:180px; height:155px; background:#f1b76b; border:5px solid #a66e42; }
+    .building:before { content:""; position:absolute; inset:22px 15px 0; background:repeating-linear-gradient(90deg,#9bd7df 0 28px,#f8df9a 28px 38px); }
+    .building.left { left:-30px }.building.right { right:-20px; height:130px; background:#dbb3a7 }
+    #hud { position:absolute; z-index:20; left:0; right:0; top:0; display:flex; align-items:flex-start; justify-content:space-between; padding:18px 22px; pointer-events:none; }
+    .brand { background:var(--cream); border:4px solid var(--ink); border-radius:18px; padding:8px 15px; box-shadow:0 5px 0 rgba(23,63,53,.18); transform:rotate(-2deg); }
+    .brand h1 { margin:0; font-size:23px; line-height:1 }.brand h1 span { color:#d77835 }
+    .money { min-width:170px; background:#173f35; color:white; border:4px solid white; border-radius:18px; padding:8px 12px; text-align:right; box-shadow:0 5px 0 rgba(23,63,53,.25); }
+    .money small { display:block; color:#b9dfb0; text-transform:uppercase; font-size:10px; letter-spacing:1.4px }.money strong { font-size:24px }
+    #pickArea { position:absolute; left:50%; bottom:17%; width:min(56%,620px); height:46%; transform:translateX(-50%); }
+    #trashZone { position:absolute; inset:0; }
+    .trash { position:absolute; width:50px; height:50px; border:0; background:transparent; filter:drop-shadow(0 8px 5px rgba(27,63,40,.2)); transition:transform .12s; animation:float 1.8s ease-in-out infinite alternate; }
+    .trash:hover { transform:scale(1.12) rotate(-4deg) }.trash:active { transform:scale(.88) }.trash svg { width:100%;height:100%; }
+    @keyframes float { to { margin-top:-5px } }
+    #player { position:absolute; z-index:8; left:15%; bottom:21%; width:125px; height:170px; pointer-events:none; transition:left .28s ease,bottom .28s ease; }
+    .head { position:absolute; left:37px; top:8px; width:54px;height:54px;border-radius:50%;background:#a86f43;border:4px solid var(--ink); }
+    .hair { position:absolute;left:-3px;top:-12px;width:58px;height:25px;border-radius:30px 30px 8px 8px;background:#5d3d31 }.hat { position:absolute;left:-7px;top:-18px;width:68px;height:17px;border-radius:50%;background:#edb55b;border:3px solid var(--ink); }
+    .body { position:absolute;left:29px;top:57px;width:70px;height:85px;border:4px solid var(--ink);border-radius:16px 16px 8px 8px;background:#4d9e61 }.body:after{content:"";position:absolute;width:20px;height:48px;border-radius:10px;background:white;border:3px solid var(--ink);left:21px;top:14px}
+    .arm { position:absolute;z-index:-1;top:73px;width:76px;height:24px;border:4px solid var(--ink);border-radius:15px;background:#a86f43;transform-origin:center }.arm.left{left:-24px;transform:rotate(-18deg)}.arm.right{right:-28px;transform:rotate(-32deg)}
+    .leg { position:absolute;top:135px;width:25px;height:34px;border:4px solid var(--ink);background:#3576a7 }.leg.left{left:39px}.leg.right{right:28px}
+    #truck { position:absolute; z-index:10; right:-5px; bottom:15%; width:260px; height:180px; }
+    .truck-box { position:absolute; right:0; bottom:38px; width:190px;height:125px;background:#56a747;border:5px solid var(--ink);border-radius:12px 18px 5px 5px; box-shadow:inset 0 12px rgba(255,255,255,.12); }
+    .truck-box:before { content:"";position:absolute;left:18px;top:14px;width:8px;height:95px;background:rgba(23,63,53,.25);box-shadow:35px 0 rgba(23,63,53,.25),70px 0 rgba(23,63,53,.25),105px 0 rgba(23,63,53,.25) }
+    .truck-cab { position:absolute; right:-4px; bottom:38px; width:78px;height:78px;background:#78bf64;border:5px solid var(--ink);border-radius:8px 18px 6px 6px }.truck-cab:before{content:"";position:absolute;right:8px;top:9px;width:38px;height:28px;background:#9edbef;border:4px solid var(--ink);border-radius:5px 12px 3px 3px}
+    .wheel { position:absolute;bottom:20px;width:49px;height:49px;border-radius:50%;background:#26332f;border:7px solid #111;box-shadow:inset 0 0 0 7px #89939a }.wheel.w1{right:43px}.wheel.w2{right:176px}
+    .truck-label { position:absolute; right:12px; bottom:105px; z-index:2; color:white; font-size:13px; transform:rotate(-2deg); text-shadow:1px 2px var(--ink) }
+    #dumpBtn { position:absolute; z-index:30; right:72px; bottom:10px; border:4px solid var(--ink); border-bottom-width:7px; border-radius:14px; background:var(--yellow); color:var(--ink); padding:9px 15px; font-size:16px; box-shadow:0 5px 0 rgba(23,63,53,.18); }
+    #dumpBtn.flash { animation:flash .35s }@keyframes flash{50%{transform:scale(.9);background:#fff3a4}}
+    #panel { position:absolute; z-index:40; left:16px; bottom:16px; width:250px; background:rgba(255,248,220,.96); border:4px solid var(--ink); border-radius:18px; padding:10px; box-shadow:0 8px 0 rgba(23,63,53,.16); }
+    .level { display:flex;justify-content:space-between;font-size:13px;margin-bottom:7px }.progress { height:10px;border-radius:10px;background:#d2c997;border:2px solid var(--ink);overflow:hidden }.progress i{display:block;height:100%;width:0;background:#57b94d}
+    .upgrades { display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px }.upgrade { min-height:58px;border:3px solid var(--ink);border-radius:12px;background:white;text-align:left;padding:6px 7px;color:var(--ink);box-shadow:0 3px 0 #8cb17f }.upgrade b{display:block;font-size:12px}.upgrade span{font-size:10px}.upgrade:disabled{opacity:.5}
+    #combo { position:absolute; z-index:25; left:50%; top:22%; transform:translateX(-50%) scale(0); background:#ffdc52;border:3px solid var(--ink);border-radius:12px;padding:6px 12px;font-weight:bold;transition:.15s }#combo.show{transform:translateX(-50%) scale(1)}
+    #toast { position:absolute;z-index:50;left:50%;top:15%;transform:translate(-50%,-20px);background:var(--ink);color:white;border-radius:30px;padding:9px 15px;opacity:0;transition:.25s}#toast.show{opacity:1;transform:translate(-50%,0)}
+    @media(max-width:700px){#game{min-height:520px}.brand h1{font-size:18px}.brand{padding:7px 9px}.money{min-width:130px}.money strong{font-size:19px}#truck{transform:scale(.72);transform-origin:right bottom;right:-12px}#panel{left:8px;bottom:8px;width:205px}.upgrades{gap:4px}.upgrade{min-height:52px}#pickArea{width:58%;left:42%;bottom:21%;height:38%}.trash{width:43px;height:43px}#player{left:5%;transform:scale(.75);transform-origin:left bottom} }
+  </style>
+</head>
+<body>
+<div id="game">
+  <div class="cloud c1"></div><div class="cloud c2"></div>
+  <div class="building left"></div><div class="building right"></div>
+  <header id="hud"><div class="brand"><h1>CLEAN IT <span>UP!</span></h1></div><div class="money"><small>Cash</small><strong>$<span id="cash">0</span></strong></div></header>
+  <div id="combo">Clean streak ×2</div><div id="toast"></div>
+  <div id="pickArea"><div id="trashZone"></div></div>
+  <div id="player"><div class="head"><div class="hair"></div><div class="hat"></div></div><div class="body"></div><div class="arm left"></div><div class="arm right"></div><div class="leg left"></div><div class="leg right"></div></div>
+  <div id="truck"><div class="truck-label">TRASH &amp; RECYCLING</div><div class="truck-box"></div><div class="truck-cab"></div><div class="wheel w1"></div><div class="wheel w2"></div></div>
+  <button id="dumpBtn">DUMP! <span id="loadCount">0</span></button>
+  <aside id="panel"><div class="level"><b>Neighborhood Cleanliness</b><span id="level">LV 1</span></div><div class="progress"><i id="bar"></i></div><div class="upgrades">
+    <button class="upgrade" id="handUpgrade"><b>🧤 Better Gloves</b><span>+$1 per trash</span></button>
+    <button class="upgrade" id="truckUpgrade"><b>🛻 Bigger Truck</b><span>+5 dump capacity</span></button>
+  </div></aside>
+</div>
+<script>
+  const cashEl=document.querySelector('#cash'),zone=document.querySelector('#trashZone'),dumpBtn=document.querySelector('#dumpBtn'),loadEl=document.querySelector('#loadCount'),bar=document.querySelector('#bar'),levelEl=document.querySelector('#level'),combo=document.querySelector('#combo'),toast=document.querySelector('#toast'),player=document.querySelector('#player');
+  let cash=0,load=0,handLevel=1,truckLevel=1,cap=10,clean=0,level=1,xp=0;
+  const types=[
+    '<svg viewBox="0 0 50 50"><path d="M8 14h34l-4 29H12z" fill="#58bde0" stroke="#173f35" stroke-width="3"/><path d="M18 8h14l3 6H15z" fill="#dff5ff" stroke="#173f35" stroke-width="3"/></svg>',
+    '<svg viewBox="0 0 50 50"><path d="M14 12h22l-3 29H17z" fill="#f5df58" stroke="#173f35" stroke-width="3"/><path d="M20 7h12v7H20z" fill="#fff" stroke="#173f35" stroke-width="3"/><path d="M19 23h12M18 30h14" stroke="#173f35" stroke-width="3"/></svg>',
+    '<svg viewBox="0 0 50 50"><ellipse cx="25" cy="15" rx="16" ry="8" fill="#f8a646" stroke="#173f35" stroke-width="3"/><path d="M11 15q14 19 28 0v20q-14 13-28 0z" fill="#ff8f38" stroke="#173f35" stroke-width="3"/><path d="M19 31q6-8 12 0" fill="none" stroke="#173f35" stroke-width="3"/></svg>',
+    '<svg viewBox="0 0 50 50"><path d="M16 9h19l-3 32H19z" fill="#9ac95b" stroke="#173f35" stroke-width="3"/><path d="M13 9h25M22 16h7M20 23h11M19 30h13" stroke="#173f35" stroke-width="3"/></svg>'
+  ];
+  function addTrash(){
+    if(zone.children.length>=18)return;
+    const b=document.createElement('button');b.className='trash';b.innerHTML=types[Math.floor(Math.random()*types.length)];
+    b.style.left=(5+Math.random()*82)+'%';b.style.top=(8+Math.random()*70)+'%';b.style.animationDuration=(1.2+Math.random()*1.2)+'s';
+    b.onclick=()=>pick(b);zone.appendChild(b);
+  }
+  function pick(b){
+    if(load>=cap){toastText('Truck needs dumping!');return}
+    b.remove();load++;clean++;cash+=handLevel;xp++;loadEl.textContent=load;cashEl.textContent=format(cash);updateProgress();
+    dumpBtn.classList.remove('flash');void dumpBtn.offsetWidth;dumpBtn.classList.add('flash');
+    if(clean%5===0){combo.classList.add('show');setTimeout(()=>combo.classList.remove('show'),700)}
+    if(zone.children.length<8)setTimeout(addTrash,100);
+  }
+  function format(n){return n>=1000?(n/1000).toFixed(n>=10000?0:1)+'K':Math.floor(n)}
+  function updateProgress(){while(xp>=level*12){xp-=level*12;level++;levelEl.textContent='LV '+level;toastText('Neighborhood level '+level+'!')}bar.style.width=Math.min(100,xp/(level*12)*100)+'%'}
+  let toastTimer;function toastText(t){toast.textContent=t;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),900)}
+  dumpBtn.onclick=()=>{
+    if(!load){toastText('Pick up some trash first!');return}
+    const reward=load*(handLevel*2);cash+=reward;load=0;loadEl.textContent=0;cashEl.textContent=format(cash);toastText('Truck dumped! +$'+reward);
+    document.querySelector('#truck').animate([{transform:'translateX(0)'},{transform:'translateX(-12px)'},{transform:'translateX(0)'}],{duration:400});
+  };
+  document.querySelector('#handUpgrade').onclick=(e)=>{const cost=25*(handLevel*handLevel);if(cash>=cost){cash-=cost;handLevel++;e.currentTarget.querySelector('span').textContent='+$'+handLevel+' per trash';cashEl.textContent=format(cash)}else toastText('Need $'+cost)};
+  document.querySelector('#truckUpgrade').onclick=(e)=>{const cost=50*(truckLevel*truckLevel);if(cash>=cost){cash-=cost;truckLevel++;cap+=5;e.currentTarget.querySelector('span').textContent='+5 dump capacity';cashEl.textContent=format(cash)}else toastText('Need $'+cost)};
+  for(let i=0;i<12;i++)addTrash();
+  setInterval(()=>{if(zone.children.length<10)addTrash()},1800);
+</script>
+</body>
+</html>
